@@ -2,8 +2,6 @@
 
 #include "station.h"
 
-#define GetLastErrorAsHR (HRESULT_FROM_WIN32(GetLastError()))
-
 STDAPI StationEstablish(HANDLE hStationSetup)
 {
 	HRESULT hr = S_OK;

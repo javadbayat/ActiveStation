@@ -5,8 +5,6 @@
 #include <tchar.h>
 #include <stdlib.h>
 
-#define GetLastErrorAsHR (HRESULT_FROM_WIN32(GetLastError()))
-
 EXTERN_C IMAGE_DOS_HEADER __ImageBase;
 
 HRESULT EnableSeDebugPrivilege()
@@ -41,7 +39,7 @@ HRESULT GetParentProcessID(LPDWORD pdwResult)
 {
     HRESULT hr = S_OK;
     DWORD dwCurrentID = GetCurrentProcessId();
-    PROCESSENTRY32 pe;
+	PROCESSENTRY32 pe = { sizeof(pe) };
     HANDLE hSnapshot;
     DWORD dwLastError;
 
@@ -50,9 +48,6 @@ HRESULT GetParentProcessID(LPDWORD pdwResult)
     hSnapshot = CreateToolhelp32Snapshot( TH32CS_SNAPPROCESS, 0 );
     if (hSnapshot != INVALID_HANDLE_VALUE)
     {
-        ZeroMemory( &pe, sizeof(pe) );
-        pe.dwSize = sizeof(pe);
-
         if (Process32First( hSnapshot, &pe ))
         {
             while (pe.th32ProcessID != dwCurrentID)
@@ -87,7 +82,7 @@ HRESULT GetModuleBaseAddress(DWORD dwProcessID, LPTSTR pszModuleName, PDWORD_PTR
 {
 	HRESULT hr = S_OK;
     HANDLE hSnapshot;
-	MODULEENTRY32 me;
+	MODULEENTRY32 me = { sizeof(me) };
     DWORD dwLastError;
 
 	*pdwResult = 0;
@@ -95,9 +90,6 @@ HRESULT GetModuleBaseAddress(DWORD dwProcessID, LPTSTR pszModuleName, PDWORD_PTR
 	hSnapshot = CreateToolhelp32Snapshot( TH32CS_SNAPMODULE, dwProcessID );
 	if (hSnapshot != INVALID_HANDLE_VALUE)
 	{
-        ZeroMemory( &me, sizeof(me) );
-        me.dwSize = sizeof(me);
-
         if (Module32First( hSnapshot, &me ))
         {
             while (_tcsicmp( pszModuleName, me.szExePath ))
@@ -148,21 +140,18 @@ EXTERN_C void CALLBACK StationInject(HWND, HINSTANCE hSelf, LPSTR, int)
 				hr = GetParentProcessID( &dwParentProcessID );
 				if (SUCCEEDED(hr))
 				{
-					HANDLE hParentProcess = OpenProcess( PROCESS_CREATE_THREAD | PROCESS_QUERY_INFORMATION | PROCESS_VM_READ | PROCESS_VM_WRITE | PROCESS_VM_OPERATION | PROCESS_DUP_HANDLE, FALSE, dwParentProcessID );
-					if (hParentProcess)
+					if (HANDLE hParentProcess = OpenProcess( PROCESS_CREATE_THREAD | PROCESS_QUERY_INFORMATION | PROCESS_VM_READ | PROCESS_VM_WRITE | PROCESS_VM_OPERATION | PROCESS_DUP_HANDLE, FALSE, dwParentProcessID ))
 					{
-						LPVOID pRemoteBuffer = VirtualAllocEx( hParentProcess, NULL, (dwPathLength + 1) * sizeof(TCHAR), MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE );
-						if (pRemoteBuffer)
+						if (LPVOID pRemoteBuffer = VirtualAllocEx( hParentProcess, NULL, (dwPathLength + 1) * sizeof(TCHAR), MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE ))
 						{
 							if (WriteProcessMemory( hParentProcess, pRemoteBuffer, szDllFullPath, (dwPathLength + 1) * sizeof(TCHAR), NULL ))
 							{
-								HANDLE hRemoteThread = CreateRemoteThread( hParentProcess, NULL, 0, (LPTHREAD_START_ROUTINE) LoadLibrary, pRemoteBuffer, 0, NULL );
-								if (hRemoteThread)
+								if (HANDLE hRemoteThread = CreateRemoteThread( hParentProcess, NULL, 0, (LPTHREAD_START_ROUTINE) LoadLibrary, pRemoteBuffer, 0, NULL ))
 								{
 									if (WaitForSingleObject( hRemoteThread, INFINITE ) == WAIT_OBJECT_0)
 									{
 										DWORD_PTR pfnStationEstablish = 0;
-										hr = GetModuleBaseAddress( dwParentProcessID, szDllFullPath, &pfnStationEstablish);
+										hr = GetModuleBaseAddress( dwParentProcessID, szDllFullPath, &pfnStationEstablish );
 										if (SUCCEEDED(hr))
 										{
 											pfnStationEstablish += DWORD_PTR( StationEstablish ) - DWORD_PTR( hSelf );
@@ -171,8 +160,7 @@ EXTERN_C void CALLBACK StationInject(HWND, HINSTANCE hSelf, LPSTR, int)
 											if (DuplicateHandle( GetCurrentProcess(), hStationSetup[1], hParentProcess, &hRemoteEvent, EVENT_MODIFY_STATE, FALSE, 0 ))
 											{
 												HANDLE &hRemoteThread = hStationSetup[0];
-												hRemoteThread = CreateRemoteThread( hParentProcess, NULL, 0, (LPTHREAD_START_ROUTINE) pfnStationEstablish, hRemoteEvent, 0, NULL );
-												if (hRemoteThread)
+												if (hRemoteThread = CreateRemoteThread( hParentProcess, NULL, 0, (LPTHREAD_START_ROUTINE) pfnStationEstablish, hRemoteEvent, 0, NULL ))
 												{
 													switch (WaitForMultipleObjects( 2, hStationSetup, FALSE, SETUP_TIMEOUT ))
 													{
@@ -185,7 +173,7 @@ EXTERN_C void CALLBACK StationInject(HWND, HINSTANCE hSelf, LPSTR, int)
 														}
 													case WAIT_TIMEOUT :
 														{
-															hr = STATION_E_SETUP_TIMEOUT;
+															hr = __HRESULT_FROM_WIN32(ERROR_TIMEOUT);
 															break;
 														}
 													case WAIT_FAILED :
@@ -236,5 +224,5 @@ EXTERN_C void CALLBACK StationInject(HWND, HINSTANCE hSelf, LPSTR, int)
 		hr = GetLastErrorAsHR;
 
 	if (FAILED(hr))
-		ExitProcess( (UINT) hr );
+		ExitProcess( hr );
 }
