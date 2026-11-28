@@ -1,5 +1,5 @@
 # Writing the Server DLL
-This topic describes how to **write the server DLL** using **Visual C++**. In this discussion, we consider implementing a simple **Station object** that has a single method named `MoveCursor`. Say, the client script would call that method as follows in order to move the cursor to the point at `[600, 200]` on the screen:
+This section describes how to **write the server DLL** using **Visual C++**. In this discussion, we consider implementing a simple **Station object** that has a single method named `MoveCursor`. Say, the client script would call that method as follows in order to move the cursor to the point at `[600, 200]` on the screen:
 
 ```js
 station.MoveCursor(600, 200);
