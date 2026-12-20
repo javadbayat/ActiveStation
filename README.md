@@ -21,7 +21,9 @@ A solid understanding of **COM and ActiveX technologies** is prerequisite to the
 ## In This Section
 For more information on how to use Active Station, see [Developing an Active Station Project](docs/writing-project.md).
 
+For the details of how Active Station works, see [our internal documentation](https://github.com/javadbayat/ActiveStation/wiki/Internal-Documentation).
+
 For a sample program that uses Active Station, visit the [TestStation repository](https://github.com/javadbayat/TestStation).
 
 ## Derivatives
-To view a list of some of our current Active-Station-based projects, visit the [Derivatives page on our Wiki](https://github.com/javadbayat/ActiveStation/wiki/Derivatives).
+To view a list of some of our current Active-Station-based projects, check out the [Derivatives page on our Wiki](https://github.com/javadbayat/ActiveStation/wiki/Derivatives).
